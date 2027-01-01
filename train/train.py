@@ -45,10 +45,11 @@ def loss_of(ix, train):
         f = flip[f]
         if P == 3: h = -h % 3
     v = net(f, h); lp = torch.log_softmax(v, 1); me = lp.gather(1, ST[ix, None])[:, 0]
-    res = -lp.gather(1, WN[ix, None])[:, 0]
+    w = WN[ix]; known = w < P                                # 255: mixed-strength game, learn from the search only
+    res = -lp.gather(1, w.clamp(max=P-1)[:, None])[:, 0]
     t = torch.sigmoid(SC[ix]); rest = torch.log(-torch.expm1(me.clamp(max=-1e-6)))
     sc = -(t * me + (1 - t) * rest)
-    return ((1 - LAM) * res + LAM * sc).mean(), res.mean(), (v.argmax(1) == WN[ix]).float().mean()
+    return torch.where(known, (1 - LAM) * res + LAM * sc, sc).mean(), res[known].mean(), (v.argmax(1) == w)[known].float().mean()
 tr = torch.from_numpy(np.flatnonzero(~val)); va = torch.from_numpy(np.flatnonzero(val))
 BS = 4096; steps = EPOCHS * (len(tr) // BS); opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=float(os.environ.get('WD', 1e-4)))
 sched = torch.optim.lr_scheduler.OneCycleLR(opt, 5e-3, total_steps=steps + 1, pct_start=.1)

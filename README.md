@@ -9,13 +9,13 @@ A Chinese checkers coach with its own engine, for 2 and 3 players. Open `pigeon.
 
 ## How it works
 
-| File | What it does |
-|---|---|
-| `src/engine.js` | Rules, evaluation net, alpha-beta search. `simd.wat` is the source of its small WebAssembly part |
-| `src/coach.js` | Endgame race solver, opponent levels, grades and explanations |
-| `src/worker.js` | Runs the engine off the page. The coach and the opponents each get their own |
-| `src/app.js`, `style.css`, `index.html` | The interface |
-| `src/nets.json` | Which trained nets and search settings are in use |
+| File                                    | What it does                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/engine.js`                         | Rules, evaluation net, alpha-beta search. `simd.wat` is the source of its small WebAssembly part |
+| `src/coach.js`                          | Endgame race solver, opponent levels, grades and explanations                                    |
+| `src/worker.js`                         | Runs the engine off the page. The coach and the opponents each get their own                     |
+| `src/app.js`, `style.css`, `index.html` | The interface                                                                                    |
+| `src/nets.json`                         | Which trained nets and search settings are in use                                                |
 
 ## How strong it is
 
@@ -27,14 +27,29 @@ With three players, each opponent is assumed to choose among the moves that look
 
 ## Working on it
 
-```
-node build.js                                    # pack src/ into pigeon.html
-node --test                                      # rules, search, race solver, explanations
-./train/loop.sh 2 a 4 600000 <net> 64            # self-play rounds; a new net is kept only if it wins its match
-node train/match.js 2 240 -4 <netA> <netB>       # fixed-depth match (positive number = ms per move)
-node train/calibrate.js 2 120 30                 # do the win chances match real results?
-node train/levels.js 2 40                        # is each opponent level stronger than the last?
-node train/ccp.js                                # Pigeon as an engine for JumpStar's public CCP referee
+```bash
+npm install            # only Prettier; the app itself has no dependencies
+npm run build          # pack src/ into pigeon.html
+npm test               # rules, search, race solver, explanations
+npm run format         # Prettier
 ```
 
-Training needs Python with PyTorch and NumPy. The app itself needs nothing.
+`pigeon.html` is the built app. It is checked in so that anyone can download that one file and play.
+
+## Training
+
+```bash
+npm run train -- --players 3                 # runs until you press Ctrl-C
+npm run train -- --players 2 --minutes 60    # or for a set time
+```
+
+Training needs Python with PyTorch and NumPy. It works in rounds of about 15 minutes: the best net plays itself, two
+new nets learn from those games, and both have to play the best one. A new net replaces it, and the app is rebuilt,
+only if it wins twice. Stopping is safe at any point. Progress is in `train/work/`, which is not checked in.
+
+| Tool                                         | What it answers                                                             |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `node train/match.js 3 240 20 <netA> <netB>` | Which net is stronger? (20 ms a move; a negative number sets a fixed depth) |
+| `node train/calibrate.js 2 120 30`           | Do the win chances match real results?                                      |
+| `node train/levels.js 2 40`                  | Is each opponent level stronger than the one below?                         |
+| `node train/ccp.js`                          | Runs Pigeon under JumpStar's public referee                                 |

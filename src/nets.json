@@ -1,6 +1,6 @@
 {
-  "2": "train/nets/p2c3.net",
-  "3": "train/nets/p3b4.net",
-  "opts": { "2": { "cap": 8, "minGain": 0 }, "3": { "selfish": 3 } },
-  "scale": { "2": 2, "3": 1 }
+  "2": "nets/2-players.net",
+  "3": "nets/3-players.net",
+  "opts": {"2": {"cap": 8, "minGain": 0}, "3": {"selfish": 3}},
+  "scale": {"2": 2, "3": 1}
 }

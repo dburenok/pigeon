@@ -1,0 +1,8 @@
+node_modules/
+package-lock.json
+
+# built by build.js
+pigeon.html
+
+# training output
+train/work/

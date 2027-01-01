@@ -2,8 +2,5 @@
 node_modules/
 __pycache__/
 
-# self-play games and training output; only the nets the app uses are kept (see src/nets.json)
-train/data/
-train/nets/*
-!train/nets/p2c3.net
-!train/nets/p3b4.net
+# self-play games, candidate nets and logs from training
+train/work/
