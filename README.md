@@ -17,6 +17,12 @@ A Chinese checkers coach with its own engine, for 2 and 3 players. Open `pigeon.
 | `src/app.js`, `style.css`, `index.html` | The interface |
 | `src/nets.json` | Which trained nets and search settings are in use |
 
+## How strong it is
+
+- Against `tt-pvs`, the strongest public non-JumpStar engine in [JumpStar's test kit](https://github.com/jphilleo/jumpstar-chinese-checkers-engine), under that kit's referee: 170 wins, 2 draws, 0 losses (100 ms a move).
+- Against JumpStar on its website's unrated "Hard" level: 1 win, 3 losses. All four were close, but JumpStar is the stronger engine.
+- Win chances assume both sides play about as well as Pigeon from here on.
+
 With three players, each opponent is assumed to choose among the moves that look best for themselves, not to gang up on you.
 
 ## Working on it

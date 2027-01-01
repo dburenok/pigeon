@@ -67,11 +67,11 @@ const PigeonCoach = (G => {
     { name: 'Novice', depth: 1, temp: .1 },
     { name: 'Casual', depth: 1, temp: .07 },
     { name: 'Improving', depth: 1, temp: .045 },
-    { name: 'Club', depth: 2, temp: .065 },
-    { name: 'Strong', depth: 2, temp: .035 },
-    { name: 'Expert', depth: 3, temp: .065 },
-    { name: 'Master', depth: 4, temp: .045 },
-    { name: 'Elite', depth: 5, temp: .03 },
+    { name: 'Club', depth: 2, temp: .065, temp3: .035 },
+    { name: 'Strong', depth: 2, temp: .035, temp3: .02 },
+    { name: 'Expert', depth: 3, temp: .065, depth3: 4, temp3: .025 },
+    { name: 'Master', depth: 4, temp: .045, depth3: 4, temp3: .01 },
+    { name: 'Elite', depth: 5, temp: .03, depth3: 6, temp3: .008 },
     { name: 'Full strength', depth: 30, temp: 0, ms: 2500 },
   ];
   function pickMove(eng, s, level, avoid, rnd = Math.random) {
@@ -80,9 +80,10 @@ const PigeonCoach = (G => {
       if (level === LEVELS.length - 1 && isRace(s)) { const r = raceTurns(s, s.turn, 500); if (r.moves.length) return r.moves[0]; }
       return eng.think(s, { depth: L.depth, ms: L.ms, avoid }).lines[0].move;
     }
-    const lines = eng.think(s, { depth: L.depth, ms: 1500, avoid, all: true }).lines;
+    const temp = s.P === 3 && L.temp3 ? L.temp3 : L.temp;     // scores sit closer together with three players
+    const lines = eng.think(s, { depth: s.P === 3 && L.depth3 || L.depth, ms: 1500, avoid, all: true }).lines;
     if (lines[0].score > G.WINISH) return lines[0].move;
-    const w = lines.map(l => Math.exp(Math.max(-40, (l.score - lines[0].score) / G.S / L.temp))); let r = rnd() * w.reduce((a, b) => a + b);
+    const w = lines.map(l => Math.exp(Math.max(-40, (l.score - lines[0].score) / G.S / temp))); let r = rnd() * w.reduce((a, b) => a + b);
     for (let i = 0; i < w.length; i++) if ((r -= w[i]) <= 0) return lines[i].move;
     return lines[0].move;
   }
