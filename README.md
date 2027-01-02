@@ -9,13 +9,19 @@ Chinese checkers engine and coach for 2 and 3 players. Vanilla JS, no runtime de
   multi-PV.
 - **Eval:** one-hidden-layer net (2p 242→64, 3p 363→16) plus piece-square terms, run per player in a rotated frame.
   Incremental accumulators, WASM SIMD kernels (`src/simd.wat`) with a JS fallback.
-- **3 players:** each opponent is limited to its own 3 best-looking moves. This beat full paranoid search and max^n.
+- **3 players:** a separate engine (`src/shape.js`). A 4-layer, 32-channel hex-convolution net (49k weights) outputs move
+  priors and a correction to the small net's win chances, and drives PUCT search in which each player maximizes their own
+  value. Opponents below full strength, and browsers without WASM SIMD, use the small net with PVS.
 - **2-player endgame:** once the sides have passed, a beam search counts the turns each needs.
 
 **Rules:** adjacent hops only. A piece that lands in the goal stays there, even mid-chain. A full goal wins if at least
 five of its pieces are yours.
 
-## Strength (2 players)
+## Strength
+
+3 players: the shape engine won 63 of 96 games (65.6%) against the PVS engine at 1 s a move, seats split evenly.
+
+2 players:
 
 | Opponent                                                                                     | W–D–L   |                                    |
 | -------------------------------------------------------------------------------------------- | ------- | ---------------------------------- |
@@ -28,7 +34,7 @@ five of its pieces are yours.
 npm install      # Prettier only
 npm run build    # src/ + nets/ -> pigeon.html (generated, don't edit)
 npm test
-npm run train -- --players 3 [--minutes 60]
+npm run train -- --players 2 [--minutes 60]
 ```
 
 Training needs PyTorch and NumPy. Each round runs self-play, fits two candidate nets to search score and game result,

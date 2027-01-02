@@ -346,7 +346,7 @@ header .btn:hover {
 }
 .rival {
   display: grid;
-  grid-template-columns: 56px 1fr 80px;
+  grid-template-columns: 56px 1fr 88px;
   gap: 12px;
   align-items: center;
 }
@@ -356,6 +356,7 @@ header .btn:hover {
   gap: 8px;
 }
 .rival span:last-child {
+  white-space: nowrap;
   text-align: right;
   color: var(--soft);
 }

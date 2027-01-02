@@ -14,7 +14,12 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf('--' + name);
   return i < 0 ? fallback : Number(process.argv[i + 1]);
 };
-const P = arg('players', 3);
+const P = arg('players', 2);
+// The shape net in nets/3-players-shape.net corrects the small three-player net, so replacing that one alone would break it.
+if (P === 3) {
+  console.error('The three-player nets depend on each other; this script only trains two-player nets.');
+  process.exit(1);
+}
 const end = Date.now() + arg('minutes', 1e6) * 60000;
 
 // Three-player results are mostly luck, so those nets learn mainly from the search's own judgment.

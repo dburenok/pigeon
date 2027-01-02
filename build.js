@@ -1,25 +1,27 @@
 // node build.js [net2] [net3]: packs everything into one file, pigeon.html
 const fs = require('node:fs'),
-  {G, loadNet} = require('./train/lib.js'),
+  {G, loadNet, loadShape} = require('./train/lib.js'),
   R = (f) => fs.readFileSync(__dirname + '/src/' + f, 'utf8');
-const cfg = JSON.parse(R('nets.json')),
-  pack = (P) => {
-    const n = loadNet(cfg[P] === 'hand' ? 'hand' : __dirname + '/' + cfg[P], P),
-      A = [n.W, n.B, n.psq, n.V, n.hb],
-      s = A.map((a) => Math.max(...a.map(Math.abs)) / 32767 || 1);
-    return {
-      P,
-      H: n.H,
-      s,
-      d: Buffer.from(Int16Array.from(A.flatMap((a, i) => [...a].map((x) => Math.round(x / s[i])))).buffer).toString(
-        'base64',
-      ),
-    };
-  };
+const cfg = JSON.parse(R('nets.json'));
+/** Arrays as 16-bit integers in base64, each with its own scale. */
+function shrink(arrays) {
+  const s = arrays.map((a) => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0) / 32767 || 1),
+    ints = Int16Array.from(arrays.flatMap((a, i) => [...a].map((x) => Math.round(x / s[i]))));
+  return {s, d: Buffer.from(ints.buffer).toString('base64')};
+}
+const pack = (P) => {
+  const n = loadNet(cfg[P] === 'hand' ? 'hand' : __dirname + '/' + cfg[P], P);
+  return {P, H: n.H, ...shrink([n.W, n.B, n.psq, n.V, n.hb])};
+};
+const packShape = () => {
+  const {C, L, K, arrays} = loadShape(__dirname + '/' + cfg.shape);
+  return {C, L, K, ...shrink(arrays)};
+};
 const core = [
     R('engine.js'),
+    R('shape.js'),
     R('coach.js'),
-    `const NETS = ${JSON.stringify({2: pack(2), 3: pack(3), opts: cfg.opts, scale: cfg.scale})};`,
+    `const NETS = ${JSON.stringify({2: pack(2), 3: pack(3), shape: packShape(), opts: cfg.opts, scale: cfg.scale})};`,
   ].join('\n'),
   put = (h, k, v) => h.replace(`/*${k}*/`, () => v);
 let h = R('index.html');

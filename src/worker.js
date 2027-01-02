@@ -4,6 +4,17 @@ const engines = {};
 const engine = (P) => engines[P] || (engines[P] = new Pigeon.Searcher(P, Pigeon.unpackNet(NETS[P]), NETS.opts[P]));
 const G = Pigeon,
   C = PigeonCoach;
+// The stronger three-player engine. Without WebAssembly SIMD it is unavailable and the alpha-beta engine steps in.
+let shape;
+function shapeEngine() {
+  if (shape === undefined)
+    try {
+      shape = new PigeonShape.Engine(PigeonShape.unpack(NETS.shape), engine(3), {sharpen: NETS.scale.shape});
+    } catch {
+      shape = null;
+    }
+  return shape;
+}
 const chance = (score, P) => C.chance(score * NETS.scale[P]); // measured on self-play games, see train/calibrate.js
 
 function split(s, mine) {
@@ -53,6 +64,8 @@ const jobs = {
       r.split = split(s, r.lines[0] ? r.lines[0].chance : 0.5);
       return r;
     }
+    if (s.P === 3 && shapeEngine())
+      return shape.think(s, {ms, multi, avoid: new Set(avoid), onUpdate: (info) => postMessage({id, info})});
     const pack = (r) => ({
       lines: r.lines.map((l) => lineOf(l, s.P)),
       depth: r.depth,
@@ -72,9 +85,15 @@ const jobs = {
   },
   score({state: s, move, depth}) {
     if (C.isRace(s)) return race(s, [move]).lines[0];
+    if (s.P === 3 && shapeEngine()) return shape.score(s, move, 1500);
     return lineOf(engine(s.P).think(s, {only: [move], depth: Math.max(depth, 2), ms: 5000, full: true}).lines[0], s.P);
   },
   move({state, level, avoid}) {
+    const full = level === C.LEVELS.length - 1;
+    if (full && state.P === 3 && shapeEngine()) {
+      const best = shape.think(state, {ms: C.LEVELS[level].ms, avoid: new Set(avoid)}).lines[0];
+      return best ? best.move : null;
+    }
     return C.pickMove(engine(state.P), state, level, new Set(avoid));
   },
 };

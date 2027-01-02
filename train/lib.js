@@ -20,6 +20,15 @@ function loadNet(file, P) {
   const take = (n) => f.slice(o, (o += n));
   return {P: i[0], H, W: take(i[0] * 121 * H), B: take(H), psq: take(i[0] * 121), V: take(i[0] * H), hb: take(i[0])};
 }
+/** Shape net file: int32 [channels, layers, move features], then float32 arrays in the order of PigeonShape.sizes. */
+function loadShape(file) {
+  const S = require('../src/shape.js'),
+    b = fs.readFileSync(file),
+    [C, L, K] = new Int32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 12));
+  const f = new Float32Array(b.buffer.slice(b.byteOffset + 12, b.byteOffset + b.length));
+  let o = 0;
+  return {C, L, K, arrays: S.sizes(C, L, K).map((n) => f.slice(o, (o += n)))};
+}
 /** Varied but sensible opening: random plies picked by softmax over a shallow look. */
 function opening(P, eng, rnd, plies, temp = 0.35) {
   let s = G.initial(P);
@@ -55,4 +64,4 @@ function pool(file, jobs, onMsg) {
     ),
   );
 }
-module.exports = {G, rng, loadNet, opening, pool, cpus: os.cpus().length};
+module.exports = {G, rng, loadNet, loadShape, opening, pool, cpus: os.cpus().length};
